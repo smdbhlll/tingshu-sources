@@ -1,0 +1,5 @@
+.operation-state/
+.task-cache/
+.upstream/
+__pycache__/
+/操作记录.md

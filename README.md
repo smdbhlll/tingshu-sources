@@ -1,20 +1,50 @@
 # 我的听书 · 自定义源
 
-[书音FM](https://m.mekui.com) 有声小说 / 评书 / 广播剧 / 相声小品 / 戏曲 / 儿童。
+「我的听书」（`com.github.eprendre.tingshu`）的外置听书源，一个 dex jar 包含：
+
+- [听友听书](https://tingyoufm.com/listening)：有声小说 / 评书。
+- [书音FM](https://m.mekui.com)：有声小说 / 评书 / 广播剧等。
+
+当前修复版本：`20261210`。
+
+基于 [m1ngzer/tingshu-sources](https://github.com/m1ngzer/tingshu-sources) 修复并发布，
+保留原源 ID 与入口包名，以兼容已有收藏。
+
+## 听友 HTTP 500 修复
+
+旧站 `https://www.tingyou.fm` 现返回 **301**，跳转至 `https://tingyoufm.com`。
+搜索和播放使用 POST，HTTP 客户端跟随 301 时会将其改为 GET，丢失 JSON 请求体，
+新站返回 **500 / HTTP method is not allowed.**。浏览器在跳转后的新站直接发 POST，所以网页正常。
+
+本版直接向新域名发请求，保留原 `sourceId`、入口包名和 ID 解析逻辑，兼容旧收藏与章节链接。
+
+验证范围（2026-12-10）：编译 DEX 成功；Python 与实际编译后的 Kotlin/Fuel 均通过分类、搜索、
+详情、2785 集目录、首集音频 `206 audio/mp4` 检查；Kotlin 另验证了旧域名收藏与章节链接。
+**尚未进行 Android App 内导入、播放及切章实测。**
+书音FM在本次环境请求时出现 TLS 自签名证书错误，本次没有修复或验证它的完整链路。
 
 ## 订阅方式
 
 App 内：**源管理 → 右上角「添加」→ 填入下面这个地址**
 
 ```
-https://cdn.jsdelivr.net/gh/m1ngzer/tingshu-sources@v2/external_sources.json
+https://smdbhlll.github.io/tingshu-sources/external_sources.json
 ```
 
-> 走 tag 而不是分支：jsDelivr 对分支文件有长缓存，改了 JSON 可能半天不生效；
-> tag 是即时生效的。以后每次更新发一个新 tag（`v3`、`v4`…），把链接里的版本号换掉即可。
->
-> 备选（GitHub Pages，无缓存延迟）：
-> `https://m1ngzer.github.io/tingshu-sources/external_sources.json`
+> 此订阅地址从本仓库 GitHub Pages 提供更新后的 JSON 和 jar。
+> 历史 jsDelivr `@v2` 等 tag 固定在旧版本，不会随 main 更新；可改用以上 Pages 地址。
+> 本地构建不会自动更新线上订阅。
+
+本地安装编译后的 jar：先强行停止 App，再用已连接手机的 adb 执行以下命令，随后重新打开 App：
+
+```bash
+adb shell am force-stop com.github.eprendre.tingshu
+adb push sources_by_m1ngzer.jar /sdcard/Android/data/com.github.eprendre.tingshu/files/jars/sources_by_m1ngzer.jar
+adb shell chmod 444 /sdcard/Android/data/com.github.eprendre.tingshu/files/jars/sources_by_m1ngzer.jar
+```
+
+App 需已安装、启动过，并添加过这个外置源包，使其认识 `sources_by_m1ngzer` 入口。
+如设备的 Android 版本限制 adb 写入 `Android/data`，应使用发布后的订阅更新方式。
 
 ## 目录
 
@@ -24,8 +54,11 @@ https://cdn.jsdelivr.net/gh/m1ngzer/tingshu-sources@v2/external_sources.json
 | `sources_by_m1ngzer.jar` | 编译好的源包（已转 dex），`download_url` 走 GitHub Pages |
 | `src/` | Kotlin 源码 |
 | `tools/verify.py` | 全链路自检脚本，改版后定位哪一步挂了 |
+| `tools/verify_tingyou.py` | 听友接口与音频 Range 检查，拒绝 API 重定向 |
+| `tools/build.py` | JDK 17+ 编译与 DEX 校验，可选实际 Kotlin 源检查 |
+| `tools/operations.py` | 操作记录、活动状态与空闲缓存清理 |
 
-## 站点接口备忘
+## 书音FM接口备忘
 
 站点是 Next.js 前端 + 帝国CMS `/ecmsapi/index.php` JSON 后端，纯接口解析，不需要 WebView / 登录。
 
@@ -49,6 +82,20 @@ https://cdn.jsdelivr.net/gh/m1ngzer/tingshu-sources@v2/external_sources.json
 
 ## 重新编译
 
+推荐在 Linux / JDK 17+ 下执行：
+
+```bash
+python3 tools/operations.py run '编译源包' -- python3 tools/build.py
+# 可选：运行实际 Kotlin/Fuel 源的精简联网检查
+python3 tools/operations.py run '编译并检查听友源' -- python3 tools/build.py --smoke
+```
+
+首次获取固定提交的官方接口工程到 `.upstream/tingshu/`，Maven 依赖放在 `.task-cache/deps/`。
+仅将本包源类转换并打入根目录 `sources_by_m1ngzer.jar`，不会打入宿主 stub 或依赖库。
+原始工程保留，`.task-cache/` 为可再生成缓存。
+
+也可以使用官方 Gradle 工程：
+
 源 Kotlin 代码基于 [eprendre/tingshu](https://github.com/eprendre/tingshu) 的 `CustomSources` 工程。
 
 ```bash
@@ -66,7 +113,7 @@ echo "MY_SOURCES_PACKAGE=sources_by_m1ngzer" > gradle.properties
 ./gradlew jar          # Windows: gradlew.bat jar
 ```
 
-产物在 `build/libs/sources_by_m1ngzer.jar`（仓库自带 `dx_win`，会自动转成 dex）。
+Gradle 产物在 `build/libs/sources_by_m1ngzer.jar`（官方仓库自带 `dx` / `dx_win`，会自动转成 dex）。
 
 ## 更新 / 新增站点
 
@@ -74,14 +121,14 @@ echo "MY_SOURCES_PACKAGE=sources_by_m1ngzer" > gradle.properties
 2. **`external_sources.json` 里 `version` + 1**
 3. 重新编译，替换仓库里的 jar
 4. 提交推送 —— App 每次启动会自动检测更新，用户下拉刷新即可
-5. 打新 tag（`git tag v3 && git push origin v3`），订阅链接换成 `@v3`
+5. 如使用 jsDelivr，另发新 tag 并更新订阅链接；旧 tag 不会自动更新
 
 ## 托管
 
-仓库开了 GitHub Pages（main 分支根目录），所以：
+GitHub Pages 使用 main 分支根目录：
 
-- 订阅描述文件：`https://cdn.jsdelivr.net/gh/m1ngzer/tingshu-sources@v2/external_sources.json`
-- jar 包：`https://m1ngzer.github.io/tingshu-sources/sources_by_m1ngzer.jar`
+- 订阅描述文件：`https://smdbhlll.github.io/tingshu-sources/external_sources.json`
+- jar 包：`https://smdbhlll.github.io/tingshu-sources/sources_by_m1ngzer.jar`
 
 > 注意：**jsDelivr 会拦截 `.jar` 后缀**（返回 403），所以 jar 不能放 jsdelivr。
 > 真想走 jsdelivr 的话，把同一份文件改名成 `xxx.dex` 再上传（内容一样，App 照样能加载），
@@ -90,8 +137,8 @@ echo "MY_SOURCES_PACKAGE=sources_by_m1ngzer" > gradle.properties
 ## 自检
 
 ```bash
-python tools/verify.py          # 默认测「花颜策」
-python tools/verify.py 三体     # 指定关键词
+python3 tools/operations.py run '检查听友接口' -- python3 tools/verify_tingyou.py
+python3 tools/operations.py run '检查书音接口' -- python3 tools/verify.py 三体
 ```
 
-依次验证：分类导航 → 分类列表 → 搜索 → 详情 → 章节 → 音频直链可播放。
+依次检查分类、搜索、详情、章节、音频 HTTP 响应；成功不等于已完成 App 内播放验证。

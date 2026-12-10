@@ -18,7 +18,7 @@ import java.net.URLEncoder
 import java.util.UUID
 
 /**
- * 听友听书（www.tingyou.fm）
+ * 听友听书（tingyoufm.com）
  *
  * 站点是 Nuxt 前端，数据全部走站点自己代理的 JSON 接口（/listening-api 反向代理到后端）：
  *   分类筛选  GET  /listening-api/filters                      -> {sorts[], statuses[], categories[{id,name,types[]}]}
@@ -35,7 +35,9 @@ import java.util.UUID
  */
 object TingYouFm : TingShu(), AudioUrlExtraHeaders {
 
-    private const val BASE = "https://www.tingyou.fm"
+    // 旧域名 www.tingyou.fm 已用 301 跳转到此域名。直接请求新站，避免
+    // search/play 的 POST 在跳转时被客户端改为 GET，导致 HTTP 500。
+    private const val BASE = "https://tingyoufm.com"
     private const val API = "$BASE/listening-api"
     private const val UA =
         "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"

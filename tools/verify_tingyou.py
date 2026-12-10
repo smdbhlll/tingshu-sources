@@ -1,23 +1,24 @@
 # -*- coding: utf-8 -*-
 """
-听友听书 (www.tingyou.fm) 听书源 全链路自检脚本
+听友听书 (tingyoufm.com) 听书源 全链路自检脚本
 用法:
     python tools/verify_tingyou.py              # 默认用 "盗墓笔记" 测试
     python tools/verify_tingyou.py 三体         # 指定关键词
-全部通过说明源没挂；哪一步报错就是哪一步需要改。
-注意：本机直连 tingyou.fm 不通（连接被重置），必须走系统代理 127.0.0.1:7897，
-脚本已内置该代理；代理关了就会全部失败。
+检查真实接口与音频 Range 响应，不代表已通过 App 真机测试。
+默认遵循系统 HTTP(S)_PROXY / NO_PROXY 设置，不绑定某台机器的代理端口。
 """
 import json
+from pathlib import Path
+import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 
 UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
-BASE = "https://www.tingyou.fm"
+BASE = "https://tingyoufm.com"
 API = BASE + "/listening-api"
-PROXY = "http://127.0.0.1:7897"
 SESSION = str(uuid.uuid4())
 
 try:
@@ -25,9 +26,16 @@ try:
 except Exception:
     pass
 
-_opener = urllib.request.build_opener(
-    urllib.request.ProxyHandler({"http": PROXY, "https": PROXY})
-)
+class RejectRedirect(urllib.request.HTTPRedirectHandler):
+    """A domain migration must fail visibly rather than silently rewrite POST."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("API 发生 HTTP %s 跳转：%s -> %s，请更新源域名" % (
+            code, req.full_url, newurl))
+
+
+_opener = urllib.request.build_opener(RejectRedirect)
+_audio_opener = urllib.request.build_opener()
 
 
 def _headers(extra=None):
@@ -71,6 +79,11 @@ def fail(msg):
 
 def main():
     keyword = sys.argv[1] if len(sys.argv) > 1 else "盗墓笔记"
+
+    source = Path(__file__).resolve().parents[1] / "src/main/kotlin/com/github/eprendre/sources_by_m1ngzer/TingYouFm.kt"
+    source_base = re.search(r'private const val BASE = "([^"]+)"', source.read_text()).group(1)
+    if source_base != BASE:
+        fail("验证脚本域名与 Kotlin 源不一致：%s != %s" % (BASE, source_base))
 
     # 1) 分类
     f = get("filters")
@@ -134,18 +147,26 @@ def main():
         fail("播放地址无效：%r" % play_url)
     req = urllib.request.Request(play_url, headers={"User-Agent": UA, "Range": "bytes=0-1023"})
     try:
-        with _opener.open(req, timeout=25) as r:
+        with _audio_opener.open(req, timeout=25) as r:
             head = r.read(16)
             code = r.status
             ctype = r.headers.get("Content-Type", "")
+            content_range = r.headers.get("Content-Range", "")
     except urllib.error.HTTPError as e:
         code, ctype, head = e.code, "", b""
     if code not in (200, 206):
-        fail("音频请求失败 HTTP %s：%s" % (code, play_url[:80]))
-    ok("音频：HTTP %s %s，首 4 字节 %r" % (code, ctype, head[:4]))
+        fail("音频请求失败 HTTP %s" % code)
+    if not (ctype.startswith("audio/") or head[4:8] == b"ftyp" or head[:3] == b"ID3"):
+        fail("返回内容不是可识别音频：%s，首 16 字节 %r" % (ctype, head))
+    if code == 206 and not content_range.startswith("bytes 0-"):
+        fail("Range 响应异常：%r" % content_range)
+    ok("音频：HTTP %s %s，首 4 字节 %r，%s" % (code, ctype, head[:4], content_range))
 
     print("\n全部通过 ✅")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (urllib.error.URLError, ValueError, RuntimeError) as error:
+        fail(str(error))
