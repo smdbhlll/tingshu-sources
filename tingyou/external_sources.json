@@ -1,7 +1,7 @@
 {
-  "version": 2026121001,
+  "version": 2026121002,
   "entry_package": "sources_by_m1ngzer",
   "download_url": "https://smdbhlll.github.io/tingshu-sources/sources_by_m1ngzer.jar",
-  "update_msg": "合并哔哩哔哩仅音频、听友听书和书音FM，一条订阅加载三源；保留原源ID、B站预取与缓存功能及听友500修复。若此前单独订阅了B站包，请改用统一订阅，避免重复。",
+  "update_msg": "源包及分组显示名更改为“自用（GitHub）”；包含哔哩哔哩仅音频、听友听书、书音FM。",
   "support_url": "https://github.com/smdbhlll/tingshu-sources"
 }

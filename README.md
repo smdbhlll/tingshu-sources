@@ -1,4 +1,4 @@
-# 我的听书 · 合并源包
+# 自用（GitHub）
 
 一条订阅、一个 dex jar，同时加载 **哔哩哔哩仅音频、听友听书、书音FM** 三个源。
 适用于「我的听书」（`com.github.eprendre.tingshu`）。
@@ -11,7 +11,7 @@
 https://smdbhlll.github.io/tingshu-sources/external_sources.json
 ```
 
-当前版本：`2026121001`；入口包名：`sources_by_m1ngzer`。
+当前版本：`2026121002`；App 中源包与分组显示名：**自用（GitHub）**；入口包名：`sources_by_m1ngzer`。
 
 已经使用本仓库根订阅或原 `tingyou/` 订阅的，可以通过更新获取合并包。
 此前单独添加的 `sources_by_bili` 订阅请在切换为统一订阅后移除，避免B站重复出现。

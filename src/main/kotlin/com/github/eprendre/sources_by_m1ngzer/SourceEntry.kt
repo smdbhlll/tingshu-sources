@@ -5,11 +5,11 @@ import com.github.eprendre.tingshu.sources.TingShu
 object SourceEntry {
 
     /**
-     * 说明
+     * 源包显示名
      */
     @JvmStatic
     fun getDesc(): String {
-        return "smdbhlll 听书源：哔哩哔哩、听友听书、书音FM"
+        return "自用（GitHub）"
     }
 
     /**
@@ -17,7 +17,7 @@ object SourceEntry {
      */
     @JvmStatic
     fun getCategory(): String {
-        return "听书"
+        return "自用（GitHub）"
     }
 
     /**
