@@ -143,7 +143,16 @@ def main():
         subprocess.run(["java", f"-Djava.io.tmpdir={CACHE / 'tmp'}", "-cp", f"{smoke}:{runtime}", "SmokeTingYouKt"], check=True, timeout=180)
     dest = ROOT / "sources_by_m1ngzer.jar"
     shutil.copyfile(dex, dest)
-    print("Built:", dest, "SHA256:", hashlib.sha256(dest.read_bytes()).hexdigest())
+    digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+    release = ROOT / "tingyou"
+    if release.is_dir():
+        shutil.copyfile(dest, release / dest.name)
+        (release / "SHA256SUMS").write_text(digest + "  " + dest.name + "\n")
+        manifest = release / "external_sources.json"
+        if manifest.is_file():
+            shutil.copyfile(manifest, ROOT / manifest.name)
+        print("Synced release directory:", release)
+    print("Built:", dest, "SHA256:", digest)
 
 
 if __name__ == "__main__":

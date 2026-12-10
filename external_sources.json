@@ -1,7 +1,7 @@
 {
-    "version": 20261210,
-    "entry_package": "sources_by_m1ngzer",
-    "download_url": "https://smdbhlll.github.io/tingshu-sources/sources_by_m1ngzer.jar",
-    "update_msg": "修复听友听书迁移至 tingyoufm.com 后，旧域名 301 跳转导致搜索和播放 POST 请求变成 GET、返回 HTTP 500 的问题；兼容原有收藏和章节链接",
-    "support_url": ""
+  "version": 20261210,
+  "entry_package": "sources_by_m1ngzer",
+  "download_url": "https://smdbhlll.github.io/tingshu-sources/tingyou/sources_by_m1ngzer.jar",
+  "update_msg": "修复听友听书迁移至 tingyoufm.com 后，旧域名 301 跳转导致搜索和播放 POST 请求变成 GET、返回 HTTP 500 的问题；兼容原有收藏和章节链接",
+  "support_url": ""
 }

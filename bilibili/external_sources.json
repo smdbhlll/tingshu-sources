@@ -1,0 +1,7 @@
+{
+  "version": 20261210,
+  "entry_package": "sources_by_bili",
+  "download_url": "https://smdbhlll.github.io/tingshu-sources/bilibili/sources_by_bili.jar",
+  "update_msg": "迁移至统一听书源仓库，原源包内容不变；仅音频播放当前集后由书源后台预取下一集（默认 1 集，可设 0/1/2），不再依赖 App 预缓存倒计时；保留 512MB LRU",
+  "support_url": "https://github.com/smdbhlll/tingshu-sources/tree/main/bilibili"
+}
