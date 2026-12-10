@@ -21,6 +21,8 @@ CACHE = ROOT / ".task-cache"
 UPSTREAM = ROOT / ".upstream/tingshu"
 UPSTREAM_REV = "31251416540e519110b2d2a6487fb27ad344e445"
 PACKAGE = "com/github/eprendre/sources_by_m1ngzer/"
+BILI_PACKAGE = "com/github/eprendre/sources_by_bili/"
+BILI_SHA256 = "22b2e8a030e22f40977c03f5ff90c465b10c4c0beb471592cf1e7c4fcd34a63d"
 KOTLIN = "1.8.22"
 COMPILER = [
     ("org.jetbrains.kotlin", "kotlin-compiler-embeddable", KOTLIN),
@@ -40,6 +42,9 @@ LIBRARIES = [
     ("com.google.code.gson", "gson", "2.9.0"),
     ("org.jsoup", "jsoup", "1.13.1"),
     ("io.reactivex.rxjava2", "rxjava", "2.2.21"),
+    ("org.reactivestreams", "reactive-streams", "1.0.3"),
+    ("com.squareup.okhttp3", "okhttp", "4.10.0"),
+    ("com.squareup.okio", "okio-jvm", "3.0.0"),
 ]
 
 
@@ -82,12 +87,16 @@ def verify_dex(path):
     class_count, class_offset = struct.unpack_from("<II", dex, 96)
     classes = [types[struct.unpack_from("<I", dex, class_offset + i * 32)[0]]
                for i in range(class_count)]
-    assert all(c.startswith(("L" + PACKAGE).encode()) for c in classes), "Host stubs were packaged"
+    prefixes = tuple(("L" + p).encode() for p in (PACKAGE, BILI_PACKAGE))
+    assert all(c.startswith(prefixes) for c in classes), "Host stubs were packaged"
     for name in ("SourceEntry", "TingYouFm", "ShuYinFm"):
         assert ("L" + PACKAGE + name + ";").encode() in classes
     assert b"https://tingyoufm.com" in strings
     assert b"https://www.tingyou.fm" not in strings
-    print(f"DEX verified: {class_count} plugin classes; no host stubs", flush=True)
+    for name in ("SourceEntry", "BiliBiliAudio", "BiliAudioExtractor"):
+        assert ("L" + BILI_PACKAGE + name + ";").encode() in classes
+    assert b"Compile-only stub must never be packaged" not in strings
+    print(f"Merged DEX verified: {class_count} plugin classes in both packages; no host/compile-only stubs", flush=True)
 
 
 def main():
@@ -116,9 +125,9 @@ def main():
                 ":".join(str(deps[c]) for c in COMPILER), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
                 "-no-stdlib", "-no-reflect", "-jvm-target", "1.8"]
     libraries = ":".join(str(deps[c]) for c in LIBRARIES)
-    sources = sorted((ROOT / "src/main/kotlin").rglob("*.kt")) + [
-        stubs / "sources/TingShu.kt", stubs / "sources/AudioUrlCustomExtractor.kt",
-        stubs / "utils/Beans.kt", stubs / "extensions/MyExt.kt"]
+    sources = (sorted((ROOT / "src/main/kotlin").rglob("*.kt"))
+               + sorted(stubs.rglob("*.kt"))
+               + [ROOT / "tools/compile-only/SourceEntry.java"])
     subprocess.run(compiler + ["-classpath", libraries + ":" + str(android), "-d", str(classes)]
                    + list(map(str, sources)), check=True)
     plugin = CACHE / "plugin-classes.jar"
@@ -127,13 +136,19 @@ def main():
         for path in sorted(classes.rglob("*.class")):
             name = path.relative_to(classes).as_posix()
             (out if name.startswith(PACKAGE) else stub).write(path, name)
+    bili = ROOT / "bilibili/sources_by_bili.jar"
+    if hashlib.sha256(bili.read_bytes()).hexdigest() != BILI_SHA256:
+        raise RuntimeError("Original Bili DEX package changed; review it before merging")
+    bili_dex = CACHE / "bili-input.dex"
+    with zipfile.ZipFile(bili) as archive:
+        bili_dex.write_bytes(archive.read("classes.dex"))
     dex = CACHE / "sources_by_m1ngzer.jar"
     command = ["java", f"-Djava.io.tmpdir={CACHE / 'tmp'}", "-cp", str(UPSTREAM / "dx/lib/d8.jar"),
                "com.android.tools.r8.D8", "--release", "--min-api", "21", "--lib", str(android),
                "--classpath", str(host), "--output", str(dex)]
     for coord in LIBRARIES:
         command += ["--classpath", str(deps[coord])]
-    subprocess.run(command + [str(plugin)], check=True)
+    subprocess.run(command + [str(plugin), str(bili_dex)], check=True)
     verify_dex(dex)
     if args.smoke:
         smoke = CACHE / "smoke"
@@ -144,13 +159,14 @@ def main():
     dest = ROOT / "sources_by_m1ngzer.jar"
     shutil.copyfile(dex, dest)
     digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+    (ROOT / "SHA256SUMS").write_text(digest + "  " + dest.name + "\n")
     release = ROOT / "tingyou"
     if release.is_dir():
         shutil.copyfile(dest, release / dest.name)
         (release / "SHA256SUMS").write_text(digest + "  " + dest.name + "\n")
-        manifest = release / "external_sources.json"
+        manifest = ROOT / "external_sources.json"
         if manifest.is_file():
-            shutil.copyfile(manifest, ROOT / manifest.name)
+            shutil.copyfile(manifest, release / manifest.name)
         print("Synced release directory:", release)
     print("Built:", dest, "SHA256:", digest)
 

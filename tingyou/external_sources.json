@@ -1,7 +1,7 @@
 {
-  "version": 20261210,
+  "version": 2026121001,
   "entry_package": "sources_by_m1ngzer",
-  "download_url": "https://smdbhlll.github.io/tingshu-sources/tingyou/sources_by_m1ngzer.jar",
-  "update_msg": "修复听友听书迁移至 tingyoufm.com 后，旧域名 301 跳转导致搜索和播放 POST 请求变成 GET、返回 HTTP 500 的问题；兼容原有收藏和章节链接",
-  "support_url": ""
+  "download_url": "https://smdbhlll.github.io/tingshu-sources/sources_by_m1ngzer.jar",
+  "update_msg": "合并哔哩哔哩仅音频、听友听书和书音FM，一条订阅加载三源；保留原源ID、B站预取与缓存功能及听友500修复。若此前单独订阅了B站包，请改用统一订阅，避免重复。",
+  "support_url": "https://github.com/smdbhlll/tingshu-sources"
 }

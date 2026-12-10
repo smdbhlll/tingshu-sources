@@ -9,7 +9,7 @@ object SourceEntry {
      */
     @JvmStatic
     fun getDesc(): String {
-        return "m1ngzer 的听书源"
+        return "smdbhlll 听书源：哔哩哔哩、听友听书、书音FM"
     }
 
     /**
@@ -28,6 +28,6 @@ object SourceEntry {
         return listOf(
             ShuYinFm,
             TingYouFm,
-        )
+        ) + com.github.eprendre.sources_by_bili.SourceEntry.getSources()
     }
 }

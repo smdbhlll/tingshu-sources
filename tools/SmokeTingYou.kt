@@ -1,11 +1,11 @@
-import com.github.eprendre.sources_by_m1ngzer.SourceEntry
 import com.github.eprendre.sources_by_m1ngzer.TingYouFm
 import java.net.HttpURLConnection
 import java.net.URL
 
 /** Runs real compiled source methods; Android UI, extraction callbacks and playback need App testing. */
 fun main() {
-    check(SourceEntry.getSources().size == 2)
+    // The merged entry includes an existing DEX-only Bili module. Load that entry
+    // on ART with MergedSourceProbe; this JVM check covers real TingYou methods.
     check(TingYouFm.getSourceId() == "e898c34fe8fa4956923b362f0b8dd4dd")
     check(TingYouFm.getUrl() == "https://tingyoufm.com/listening")
     val menus = TingYouFm.getCategoryMenus()
