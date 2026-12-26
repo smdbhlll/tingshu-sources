@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "tingshu-shelf",
+  "name": "听书书架",
+  "version": "1.0.0",
+  "description": "在读者可见的书库中按书名、时长升序或时长降序列书，另提供评书、相声与历史专题。支持用 q 搜索书名、作者或演播者，用 library_id 限定书库。",
+  "author": "tingshu-sources",
+  "permissions": [
+    "catalog.read"
+  ],
+  "endpoints": [
+    {
+      "name": "books",
+      "limit": 100,
+      "sort": "title_asc",
+      "fields": [
+        { "name": "item_id", "source": "item_id" },
+        { "name": "library_id", "source": "library_id" },
+        { "name": "title", "source": "title" },
+        { "name": "authors", "source": "authors" },
+        { "name": "narrators", "source": "narrators" },
+        { "name": "series", "source": "series" },
+        { "name": "tags", "source": "tags" },
+        { "name": "aliases", "source": "aliases" },
+        { "name": "duration_ms", "source": "duration_ms" },
+        { "name": "availability", "source": "availability" },
+        { "name": "description", "source": "description" }
+      ]
+    },
+    {
+      "name": "short",
+      "limit": 100,
+      "sort": "duration_asc",
+      "fields": [
+        { "name": "item_id", "source": "item_id" },
+        { "name": "library_id", "source": "library_id" },
+        { "name": "title", "source": "title" },
+        { "name": "authors", "source": "authors" },
+        { "name": "narrators", "source": "narrators" },
+        { "name": "series", "source": "series" },
+        { "name": "tags", "source": "tags" },
+        { "name": "aliases", "source": "aliases" },
+        { "name": "duration_ms", "source": "duration_ms" },
+        { "name": "availability", "source": "availability" },
+        { "name": "description", "source": "description" }
+      ]
+    },
+    {
+      "name": "long",
+      "limit": 100,
+      "sort": "duration_desc",
+      "fields": [
+        { "name": "item_id", "source": "item_id" },
+        { "name": "library_id", "source": "library_id" },
+        { "name": "title", "source": "title" },
+        { "name": "authors", "source": "authors" },
+        { "name": "narrators", "source": "narrators" },
+        { "name": "series", "source": "series" },
+        { "name": "tags", "source": "tags" },
+        { "name": "aliases", "source": "aliases" },
+        { "name": "duration_ms", "source": "duration_ms" },
+        { "name": "availability", "source": "availability" },
+        { "name": "description", "source": "description" }
+      ]
+    },
+    {
+      "name": "pingshu",
+      "limit": 100,
+      "sort": "title_asc",
+      "match": [
+        {
+          "field": "catalog",
+          "operator": "contains",
+          "value": "评书"
+        }
+      ],
+      "fields": [
+        { "name": "item_id", "source": "item_id" },
+        { "name": "library_id", "source": "library_id" },
+        { "name": "title", "source": "title" },
+        { "name": "authors", "source": "authors" },
+        { "name": "narrators", "source": "narrators" },
+        { "name": "series", "source": "series" },
+        { "name": "tags", "source": "tags" },
+        { "name": "aliases", "source": "aliases" },
+        { "name": "duration_ms", "source": "duration_ms" },
+        { "name": "availability", "source": "availability" },
+        { "name": "description", "source": "description" }
+      ]
+    },
+    {
+      "name": "xiangsheng",
+      "limit": 100,
+      "sort": "title_asc",
+      "match": [
+        {
+          "field": "catalog",
+          "operator": "contains",
+          "value": "相声"
+        }
+      ],
+      "fields": [
+        { "name": "item_id", "source": "item_id" },
+        { "name": "library_id", "source": "library_id" },
+        { "name": "title", "source": "title" },
+        { "name": "authors", "source": "authors" },
+        { "name": "narrators", "source": "narrators" },
+        { "name": "series", "source": "series" },
+        { "name": "tags", "source": "tags" },
+        { "name": "aliases", "source": "aliases" },
+        { "name": "duration_ms", "source": "duration_ms" },
+        { "name": "availability", "source": "availability" },
+        { "name": "description", "source": "description" }
+      ]
+    },
+    {
+      "name": "history",
+      "limit": 100,
+      "sort": "title_asc",
+      "match": [
+        {
+          "field": "catalog",
+          "operator": "contains",
+          "value": "历史"
+        }
+      ],
+      "fields": [
+        { "name": "item_id", "source": "item_id" },
+        { "name": "library_id", "source": "library_id" },
+        { "name": "title", "source": "title" },
+        { "name": "authors", "source": "authors" },
+        { "name": "narrators", "source": "narrators" },
+        { "name": "series", "source": "series" },
+        { "name": "tags", "source": "tags" },
+        { "name": "aliases", "source": "aliases" },
+        { "name": "duration_ms", "source": "duration_ms" },
+        { "name": "availability", "source": "availability" },
+        { "name": "description", "source": "description" }
+      ]
+    }
+  ]
+}

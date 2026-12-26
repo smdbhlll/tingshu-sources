@@ -1,5 +1,7 @@
 package com.github.eprendre.sources_by_m1ngzer
 
+import com.github.eprendre.sources_by_audnext.SourceEntry as AudnextEntry
+import com.github.eprendre.sources_by_bili.SourceEntry as BiliEntry
 import com.github.eprendre.tingshu.sources.TingShu
 
 object SourceEntry {
@@ -25,9 +27,6 @@ object SourceEntry {
      */
     @JvmStatic
     fun getSources(): List<TingShu> {
-        return listOf(
-            ShuYinFm,
-            TingYouFm,
-        ) + com.github.eprendre.sources_by_bili.SourceEntry.getSources()
+        return listOf(ShuYinFm, TingYouFm) + BiliEntry.getSources() + AudnextEntry.getSources()
     }
 }

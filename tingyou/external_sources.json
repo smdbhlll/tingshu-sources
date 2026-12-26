@@ -1,7 +1,7 @@
 {
-  "version": 2026121002,
+  "version": 2026122601,
   "entry_package": "sources_by_m1ngzer",
   "download_url": "https://smdbhlll.github.io/tingshu-sources/sources_by_m1ngzer.jar",
-  "update_msg": "源包及分组显示名更改为“自用（GitHub）”；包含哔哩哔哩仅音频、听友听书、书音FM。",
+  "update_msg": "自用（GitHub）新增 Audnext 自建书库。服务端启用 Audiobookshelf 协议兼容层后，长按 Audnext 设置地址和读者账号。已手动安装 Audnext 独立包的用户请移除独立包，避免重复。",
   "support_url": "https://github.com/smdbhlll/tingshu-sources"
 }

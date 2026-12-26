@@ -2,7 +2,7 @@
 """Load the merged plugin on a disposable Android emulator, then stop all services.
 
 Uses official host stubs and real library dependencies. Checks entry loading and
-three preserved source IDs, not App UI or playback. Needs a local API 36 image.
+four preserved source IDs, not App UI or playback. Needs a local API 36 image.
 Run under tools/operations.py; every mutable file stays in .task-cache/.
 """
 import argparse
@@ -119,7 +119,7 @@ fastboot.forceFastBoot=no
         result = subprocess.run(serial + ["shell", command], env=env, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
         print(result.stdout, flush=True)
-        if result.returncode or "MERGED_SOURCE_OK count=3 original_ids_preserved=true" not in result.stdout:
+        if result.returncode or "MERGED_SOURCE_OK count=4 original_ids_preserved=true" not in result.stdout:
             raise RuntimeError("Merged plugin failed its ART loading check")
     finally:
         if adb_started:
