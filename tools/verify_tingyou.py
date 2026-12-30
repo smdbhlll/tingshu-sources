@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-听友听书 (tingyoufm.com) 听书源 全链路自检脚本
+听友听书 (tingyouba.com) 听书源 全链路自检脚本
 用法:
     python tools/verify_tingyou.py              # 默认用 "盗墓笔记" 测试
     python tools/verify_tingyou.py 三体         # 指定关键词
@@ -17,7 +17,7 @@ import urllib.request
 import uuid
 
 UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
-BASE = "https://tingyoufm.com"
+BASE = "https://tingyouba.com"
 API = BASE + "/listening-api"
 SESSION = str(uuid.uuid4())
 

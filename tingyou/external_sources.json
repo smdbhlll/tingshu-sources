@@ -1,7 +1,7 @@
 {
-  "version": 2026122601,
+  "version": 2026123001,
   "entry_package": "sources_by_m1ngzer",
   "download_url": "https://smdbhlll.github.io/tingshu-sources/sources_by_m1ngzer.jar",
-  "update_msg": "自用（GitHub）新增 Audnext 自建书库。服务端启用 Audiobookshelf 协议兼容层后，长按 Audnext 设置地址和读者账号。已手动安装 Audnext 独立包的用户请移除独立包，避免重复。",
+  "update_msg": "修复听友听书因 tingyoufm.com 301 迁移到 tingyouba.com 导致的 HTTP 500：更新默认域名为 tingyouba.com，并禁用客户端自动重定向，改为保留 POST 请求体跟随跳转及 canonical 入口兜底，降低后续再次换域名报错风险。",
   "support_url": "https://github.com/smdbhlll/tingshu-sources"
 }

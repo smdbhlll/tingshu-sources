@@ -11,14 +11,16 @@ import com.github.eprendre.tingshu.utils.CategoryMenu
 import com.github.eprendre.tingshu.utils.CategoryTab
 import com.github.eprendre.tingshu.utils.Episode
 import com.github.kittinunf.fuel.Fuel
-import com.github.kittinunf.fuel.json.responseJson
 import org.json.JSONObject
+import java.io.IOException
+import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.util.Locale
 import java.util.UUID
 
 /**
- * 听友听书（tingyoufm.com）
+ * 听友听书（tingyouba.com）
  *
  * 站点是 Nuxt 前端，数据全部走站点自己代理的 JSON 接口（/listening-api 反向代理到后端）：
  *   分类筛选  GET  /listening-api/filters                      -> {sorts[], statuses[], categories[{id,name,types[]}]}
@@ -35,12 +37,23 @@ import java.util.UUID
  */
 object TingYouFm : TingShu(), AudioUrlExtraHeaders {
 
-    // 旧域名 www.tingyou.fm 已用 301 跳转到此域名。直接请求新站，避免
-    // search/play 的 POST 在跳转时被客户端改为 GET，导致 HTTP 500。
-    private const val BASE = "https://tingyoufm.com"
-    private const val API = "$BASE/listening-api"
+    // 当前已知有效域名（站点已从旧域名多次 301 迁移至此）。
+    // 请求禁用 Fuel 自动重定向：遇到 301/302/307/308 时保留原 HTTP 方法和请求体跟随，
+    // 并在新域名返回有效 JSON 后更新 currentBase，避免 POST 被改为 GET 触发 HTTP 500。
+    private const val BASE = "https://tingyouba.com"
+    private const val CANONICAL_ENTRY = "https://fmfm.tingyou.fm"
+    private const val API_PREFIX = "/listening-api"
+    private const val MAX_REDIRECTS = 5
+    private const val FALLBACK_PROBE_COOLDOWN_MS = 60_000L
     private const val UA =
         "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+
+    /** 当前生效的站点 origin（不含末尾斜杠），发生域名迁移后自动更新 */
+    @Volatile
+    private var currentBase: String = BASE
+
+    @Volatile
+    private var lastFallbackProbeAt: Long = 0L
 
     /** 会话 ID，接口要求必须是 UUID v4 格式，生成一次复用即可 */
     private val sessionId: String by lazy { UUID.randomUUID().toString() }
@@ -50,7 +63,7 @@ object TingYouFm : TingShu(), AudioUrlExtraHeaders {
 
     override fun getSourceId(): String = "e898c34fe8fa4956923b362f0b8dd4dd"
 
-    override fun getUrl(): String = "$BASE/listening"
+    override fun getUrl(): String = "$currentBase/listening"
 
     override fun getName(): String = "听友听书"
 
@@ -75,47 +88,178 @@ object TingYouFm : TingShu(), AudioUrlExtraHeaders {
     private fun dec(s: String): String = URLDecoder.decode(s, "UTF-8")
 
     private fun fixCover(cover: String): String {
-        if (cover.startsWith("http://")) {
-            return cover.replaceFirst("http://", "https://")
+        return when {
+            cover.startsWith("//") -> "https:$cover"
+            cover.startsWith("http://") -> cover.replaceFirst("http://", "https://")
+            else -> cover
         }
-        return cover
     }
 
-    private fun getJson(path: String): JSONObject {
-        return Fuel.get("$API/$path")
-            .header("User-Agent", UA)
-            .header("Referer", "$BASE/listening")
-            .header("Accept", "application/json")
-            .header("x-listening-session", sessionId)
-            .header("x-listening-timezone", "Asia/Shanghai")
-            .timeout(20000)
-            .timeoutRead(20000)
-            .responseJson()
-            .third.get().obj()
+    private fun originOf(uri: URI): String? {
+        val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return null
+        if (scheme != "https") return null
+        val host = uri.host?.lowercase(Locale.ROOT) ?: return null
+        if (host.isBlank()) return null
+        val port = uri.port
+        return if (port == -1 || port == 443) {
+            "https://$host"
+        } else {
+            "https://$host:$port"
+        }
     }
 
-    private fun postJson(path: String, body: JSONObject): JSONObject {
-        return Fuel.post("$API/$path")
-            .header("User-Agent", UA)
-            .header("Referer", "$BASE/listening")
-            .header("Accept", "application/json")
-            .header("Content-Type", "application/json")
-            .header("x-listening-session", sessionId)
-            .header("x-listening-timezone", "Asia/Shanghai")
-            .body(body.toString())
-            .timeout(20000)
-            .timeoutRead(20000)
-            .responseJson()
-            .third.get().obj()
+    private fun resolveRedirect(
+        currentUrl: String,
+        currentOrigin: String,
+        cleanPath: String,
+        location: String
+    ): Pair<String, String>? {
+        val nextUri = try {
+            URI(currentUrl).resolve(location)
+        } catch (_: Exception) {
+            return null
+        }
+        val nextOrigin = originOf(nextUri) ?: return null
+        val rawPath = nextUri.rawPath.orEmpty()
+        return when {
+            rawPath == API_PREFIX || rawPath.startsWith("$API_PREFIX/") ->
+                nextUri.toString() to nextOrigin
+            nextOrigin != currentOrigin && (rawPath.isEmpty() || rawPath == "/") ->
+                "$nextOrigin$API_PREFIX/$cleanPath" to nextOrigin
+            else -> null
+        }
     }
 
-    private fun bookUrl(id: String) = "$BASE/listening/album/$id"
+    private fun executeJson(startOrigin: String, path: String, body: JSONObject?): JSONObject {
+        val cleanPath = path.removePrefix("/")
+        var origin = startOrigin
+        var url = "$origin$API_PREFIX/$cleanPath"
+        val bodyText = body?.toString()
+
+        for (hop in 0..MAX_REDIRECTS) {
+            val request = if (bodyText == null) {
+                Fuel.get(url)
+            } else {
+                Fuel.post(url)
+                    .header("Content-Type", "application/json")
+                    .body(bodyText, Charsets.UTF_8)
+            }
+            val (_, response, result) = request
+                .allowRedirects(false)
+                .header("User-Agent", UA)
+                .header("Referer", "$origin/listening")
+                .header("Accept", "application/json")
+                .header("x-listening-session", sessionId)
+                .header("x-listening-timezone", "Asia/Shanghai")
+                .timeout(20000)
+                .timeoutRead(20000)
+                .responseString(Charsets.UTF_8)
+
+            val code = response.statusCode
+            if (code in 200..299) {
+                val json = JSONObject(result.get())
+                if (origin != currentBase) {
+                    currentBase = origin
+                }
+                return json
+            }
+
+            if (code == 301 || code == 302 || code == 307 || code == 308) {
+                if (hop == MAX_REDIRECTS) {
+                    throw IOException("Too many redirects for $url")
+                }
+                val location = response.header("Location").lastOrNull()?.trim().orEmpty()
+                if (location.isBlank()) {
+                    throw IOException("HTTP $code without Location for $url")
+                }
+                val next = resolveRedirect(url, origin, cleanPath, location)
+                    ?: throw IOException("Rejected redirect $code: $url -> $location")
+                url = next.first
+                origin = next.second
+                continue
+            }
+
+            throw result.component2()?.exception
+                ?: IOException("HTTP $code for $url")
+        }
+
+        throw IOException("Too many redirects for $url")
+    }
+
+    private fun discoverCanonicalOrigin(failedBase: String): String? {
+        synchronized(this) {
+            if (currentBase != failedBase) {
+                return currentBase
+            }
+            val now = System.currentTimeMillis()
+            if (now - lastFallbackProbeAt < FALLBACK_PROBE_COOLDOWN_MS) {
+                return null
+            }
+            lastFallbackProbeAt = now
+        }
+
+        var url = "$CANONICAL_ENTRY/listening"
+        var origin = CANONICAL_ENTRY
+        var reachable = false
+        for (hop in 0..MAX_REDIRECTS) {
+            val (_, response, _) = Fuel.head(url)
+                .allowRedirects(false)
+                .header("User-Agent", UA)
+                .timeout(10000)
+                .timeoutRead(10000)
+                .response()
+
+            val code = response.statusCode
+            if (code == 301 || code == 302 || code == 307 || code == 308) {
+                val location = response.header("Location").lastOrNull()?.trim().orEmpty()
+                if (location.isBlank()) break
+                val nextUri = try {
+                    URI(url).resolve(location)
+                } catch (_: Exception) {
+                    break
+                }
+                val nextOrigin = originOf(nextUri) ?: break
+                url = nextUri.toString()
+                origin = nextOrigin
+                reachable = true
+                continue
+            }
+            if (code in 200..299 || code == 405) {
+                reachable = true
+            }
+            break
+        }
+        return origin.takeIf { reachable && it != failedBase }
+    }
+
+    private fun requestJson(path: String, body: JSONObject? = null): JSONObject {
+        val failedBase = currentBase
+        try {
+            return executeJson(failedBase, path, body)
+        } catch (primaryError: Exception) {
+            val discovered = discoverCanonicalOrigin(failedBase)
+            if (discovered != null && discovered != failedBase) {
+                try {
+                    return executeJson(discovered, path, body)
+                } catch (_: Exception) {
+                    // 兜底同样失败时仍抛出原始异常，保留排查上下文
+                }
+            }
+            throw primaryError
+        }
+    }
+
+    private fun getJson(path: String): JSONObject = requestJson(path, null)
+
+    private fun postJson(path: String, body: JSONObject): JSONObject = requestJson(path, body)
+
+    private fun bookUrl(id: String) = "$currentBase/listening/album/$id"
 
     private fun episodeUrl(albumId: String, chapterIdx: Int) =
-        "$API/play?album_id=$albumId&chapter_idx=$chapterIdx"
+        "$currentBase$API_PREFIX/play?album_id=$albumId&chapter_idx=$chapterIdx"
 
     private fun catUrl(category: String, type: String, sort: String, page: Int): String {
-        val sb = StringBuilder("$API/category?page=").append(page)
+        val sb = StringBuilder("$currentBase$API_PREFIX/category?page=").append(page)
         if (category.isNotBlank()) sb.append("&category=").append(category)
         if (type.isNotBlank()) sb.append("&type=").append(type)
         if (sort.isNotBlank()) sb.append("&sort=").append(sort)
@@ -348,7 +492,8 @@ object TingYouFm : TingShu(), AudioUrlExtraHeaders {
                 .put("album_id", albumId)
                 .put("chapter_idx", chapterIdx.toInt())
             val root = postJson("play", body)
-            fixCover(root.optString("play_url"))
+            val playUrl = root.optString("play_url")
+            if (playUrl.startsWith("/")) "$currentBase$playUrl" else fixCover(playUrl)
         } catch (e: Exception) {
             e.printStackTrace()
             ""

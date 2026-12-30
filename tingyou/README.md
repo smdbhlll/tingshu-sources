@@ -13,6 +13,5 @@ https://smdbhlll.github.io/tingshu-sources/external_sources.json
 
 [仓库首页](../README.md) 提供完整说明、验证范围和构建命令。
 
-听友已修复 `www.tingyou.fm` 的301跳转导致 POST 变为 GET、返回 HTTP 500 的问题，
-直接请求 `tingyoufm.com`。听友的旧收藏、目录和首集音频请求已通过 Kotlin/Fuel 检查。
+听友已更新默认域名至 `tingyouba.com`，并改为禁用自动重定向、保留 POST 请求体跟随域名 301/302/307/308 跳转与 canonical 入口兜底，避免域名再次迁移时 POST 变 GET 返回 HTTP 500。听友的分类、搜索、旧收藏、目录、首集音频请求及迁移恢复均已通过 Kotlin/Fuel 检查。
 书音FM在当前环境出现独立的 TLS 证书错误，未列入通过验证的播放范围。

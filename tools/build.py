@@ -98,7 +98,8 @@ def verify_dex(path, audnext=False):
         return
     for name in ("SourceEntry", "TingYouFm", "ShuYinFm"):
         assert ("L" + PACKAGE + name + ";").encode() in classes
-    assert b"https://tingyoufm.com" in strings
+    assert b"https://tingyouba.com" in strings
+    assert b"https://tingyoufm.com" not in strings
     assert b"https://www.tingyou.fm" not in strings
     for name in ("SourceEntry", "BiliBiliAudio", "BiliAudioExtractor"):
         assert ("L" + BILI_PACKAGE + name + ";").encode() in classes

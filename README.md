@@ -11,7 +11,7 @@
 https://smdbhlll.github.io/tingshu-sources/external_sources.json
 ```
 
-当前版本为 `2026122601`。App 中源包与分组显示名为 **自用（GitHub）**，入口包名为 `sources_by_m1ngzer`。
+当前版本为 `2026123001`。App 中源包与分组显示名为 **自用（GitHub）**，入口包名为 `sources_by_m1ngzer`。
 
 已经使用本仓库根订阅或原 `tingyou/` 订阅的，可以通过更新获取合并包。
 此前单独添加的 `sources_by_bili` 订阅请在切换为统一订阅后移除，避免B站重复出现。
@@ -22,15 +22,15 @@ https://smdbhlll.github.io/tingshu-sources/external_sources.json
 | 站点 | 说明 |
 |---|---|
 | 哔哩哔哩仅音频 | 合入原 `20261123` DEX，保留预取下一集与 512MB LRU 等既有实现 |
-| 听友听书 | 直接请求 `tingyoufm.com`，包含域名迁移导致 HTTP 500 的修复 |
+| 听友听书 | 默认请求 `tingyouba.com`，支持保留 POST 跟随 301/302/307/308 迁移并自动通过 canonical 入口兜底，避免换域名导致 HTTP 500 |
 | 书音FM | 保留原实现；当前环境出现 TLS 证书错误，未验证其完整链路 |
 | Audnext | 连接自己的有声书服务器，按书库浏览、搜索并播放原音轨。首次使用请长按配置 |
 
 ## 验证范围
 
-合并包通过 Kotlin 编译和 DEX 校验。Android 36 模拟器通过宿主接口测试程序加载统一入口，核对四个源的 ID。
+合并包通过 Kotlin 编译和 DEX 校验。统一入口此前在 Android 36 模拟器通过宿主接口测试程序核对四个源的 ID（本次仅改动听友源，未重复启动模拟器）。
 Audnext 联调使用临时 v0.2.3 服务和两集测试音频，覆盖读者登录、令牌续期、书库浏览、搜索、原轨播放和退出。
-听友此前通过 Kotlin/Fuel 的分类、搜索、旧收藏详情、2785 集目录及首集 `206 audio/mp4` 检查。
+听友通过 Kotlin/Fuel 的分类、搜索、旧收藏详情、目录、首集 `206 audio/mp4` 检查，以及旧域名 301 POST 保方法跟随和 canonical 兜底恢复检查。
 尚未在「我的听书」App 内实测界面操作。
 
 ## Audnext 自建书库
